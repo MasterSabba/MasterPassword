@@ -4,68 +4,507 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Code Breaker: The 100 Trial</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg: #050508; --card: #0d0d12; --accent: #00f2ff;
-            --error: #ff2a6d; --success: #05ffa1; --text: #e0e0e5;
-            --fire: #ff4500; --chicken: #ffd700;
+            --bg: #05060b;
+            --bg-elevated: #0c0f19;
+            --card: rgba(14, 18, 30, 0.86);
+            --card-hover: rgba(20, 26, 42, 0.95);
+            --accent: #00f2ff;
+            --accent-dim: rgba(0, 242, 255, 0.14);
+            --error: #ff2a6d;
+            --error-dim: rgba(255, 42, 109, 0.14);
+            --success: #05ffa1;
+            --success-dim: rgba(5, 255, 161, 0.12);
+            --text: #e6e9f2;
+            --muted: #8892b0;
+            --border: rgba(255, 255, 255, 0.08);
+            --fire: #ff5500;
+            --chicken: #ffd700;
+        }
+
+        * {
+            box-sizing: border-box;
         }
 
         body {
-            background-color: var(--bg); color: var(--text);
+            background-color: var(--bg);
+            background-image:
+                radial-gradient(circle at 15% 10%, rgba(0, 242, 255, 0.08), transparent 40%),
+                radial-gradient(circle at 85% 20%, rgba(255, 42, 109, 0.06), transparent 40%),
+                linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+            background-size: auto, auto, 32px 32px, 32px 32px;
+            color: var(--text);
             font-family: 'JetBrains Mono', monospace;
-            display: flex; flex-direction: column; align-items: center;
-            margin: 0; padding: 20px; transition: 0.1s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 24px 16px 60px;
+            transition: filter 0.15s ease;
             position: relative;
+            overflow-x: hidden;
         }
 
         @keyframes shake {
-            0% { transform: translate(1px, 1px); }
-            20% { transform: translate(-2px, -1px); }
-            40% { transform: translate(2px, 1px); }
-            100% { transform: translate(0, 0); }
+            0% { transform: translate(2px, 1px) rotate(0deg); }
+            20% { transform: translate(-2px, -2px) rotate(-0.3deg); }
+            40% { transform: translate(2px, -1px) rotate(0.3deg); }
+            60% { transform: translate(-2px, 2px) rotate(0deg); }
+            80% { transform: translate(1px, 1px) rotate(-0.2deg); }
+            100% { transform: translate(0, 0) rotate(0deg); }
         }
-        .shake { animation: shake 0.2s infinite; }
-
-        .header-box {
-            position: sticky; top: 10px; z-index: 1000; width: 100%; max-width: 700px;
-            background: rgba(13, 13, 18, 0.95); backdrop-filter: blur(10px);
-            padding: 20px; border: 1px solid #333; border-radius: 15px;
-            box-shadow: 0 0 40px rgba(0,0,0,1); margin-bottom: 20px;
+        .shake {
+            animation: shake 0.22s infinite;
         }
 
-        textarea {
-            width: 100%; background: #000; border: 2px solid #333;
-            border-radius: 8px; color: var(--success); font-size: 1.1rem;
-            padding: 15px; outline: none; box-sizing: border-box;
-        }
-
-        .rule {
-            width: 100%; max-width: 700px; padding: 15px; margin: 5px 0;
-            border-radius: 8px; background: var(--card); border: 1px solid #222;
-        }
-        .rule.invalid { border-color: var(--error); order: -1; }
-        .rule.valid { border-color: var(--success); opacity: 0.3; }
-
-        .visual-box {
-            background: #1a1a24; padding: 10px; border-radius: 5px;
-            margin-top: 10px; text-align: center; border: 1px dashed var(--accent);
-        }
-
-        #win-screen {
-            position: fixed; inset: 0; background: var(--bg);
-            display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 9999;
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 0 rgba(255, 42, 109, 0); }
+            50% { box-shadow: 0 0 18px rgba(255, 42, 109, 0.22); }
         }
 
         .exit-button {
-            position: absolute; top: 15px; left: 20px; font-size: 2rem; line-height: 1;
-            color: #555; text-decoration: none; z-index: 1001;
-            transition: all 0.2s ease; -webkit-tap-highlight-color: transparent; font-family: Arial, sans-serif;
+            position: fixed;
+            top: 16px;
+            left: 18px;
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            line-height: 1;
+            color: var(--muted);
+            background: rgba(14, 18, 30, 0.85);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            text-decoration: none;
+            z-index: 1200;
+            transition: all 0.2s ease;
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Space Grotesk', sans-serif;
         }
-        .exit-button:hover { color: var(--text); transform: scale(1.1); }
+        .exit-button:hover {
+            color: #fff;
+            border-color: var(--error);
+            background: var(--error-dim);
+            transform: scale(1.06);
+        }
+
+        .header-box {
+            position: sticky;
+            top: 14px;
+            z-index: 1000;
+            width: 100%;
+            max-width: 720px;
+            background: rgba(12, 16, 28, 0.92);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            padding: 22px;
+            border: 1px solid var(--border);
+            border-top: 2px solid var(--accent);
+            border-radius: 18px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), 0 0 30px rgba(0, 242, 255, 0.05);
+            margin-bottom: 22px;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 12px var(--accent);
+        }
+
+        .brand h2 {
+            margin: 0;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.35rem;
+            letter-spacing: 0.06em;
+            color: #fff;
+        }
+
+        .brand h2 span {
+            color: var(--accent);
+        }
+
+        .hub-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+
+        .hub-badge strong {
+            color: var(--success);
+            font-weight: 800;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 92px;
+            resize: vertical;
+            background: #04060b;
+            border: 1.5px solid rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            color: var(--success);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.08rem;
+            line-height: 1.5;
+            padding: 14px 16px;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        textarea::placeholder {
+            color: rgba(136, 146, 176, 0.45);
+        }
+
+        textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(0, 242, 255, 0.14);
+        }
+
+        .metrics-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .metric-pill {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.88rem;
+        }
+
+        .metric-label {
+            color: var(--muted);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .metric-value {
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.06);
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 12px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 1%;
+            background: linear-gradient(90deg, var(--accent), var(--success));
+            border-radius: 999px;
+            transition: width 0.25s ease;
+        }
+
+        #chaos-stats {
+            display: none;
+            margin-top: 14px;
+            border-top: 1px solid var(--border);
+            padding-top: 14px;
+        }
+
+        .chaos-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .chaos-card {
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 12px;
+        }
+
+        .chaos-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.78rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .mini-bar {
+            height: 5px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .mini-fill {
+            height: 100%;
+            transition: width 0.25s ease;
+        }
+
+        .sync-code-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        #sync-val {
+            font-size: 1rem;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            color: var(--accent);
+        }
+
+        #rules-container {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: 720px;
+            gap: 10px;
+        }
+
+        .rule {
+            width: 100%;
+            padding: 14px 16px;
+            border-radius: 12px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .rule-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .rule-main {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            line-height: 1.45;
+            font-size: 0.94rem;
+        }
+
+        .lv-tag {
+            flex-shrink: 0;
+            font-size: 0.75rem;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 6px;
+            letter-spacing: 0.04em;
+        }
+
+        .status-badge {
+            flex-shrink: 0;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 6px;
+            text-transform: uppercase;
+        }
+
+        .rule.invalid {
+            order: -1;
+            border-color: rgba(255, 42, 109, 0.55);
+            background: linear-gradient(180deg, rgba(255, 42, 109, 0.08), var(--card));
+            animation: pulseGlow 2.4s infinite;
+        }
+
+        .rule.invalid .lv-tag {
+            background: var(--error-dim);
+            color: var(--error);
+            border: 1px solid rgba(255, 42, 109, 0.35);
+        }
+
+        .rule.invalid .status-badge {
+            background: var(--error-dim);
+            color: var(--error);
+        }
+
+        .rule.valid {
+            border-color: rgba(5, 255, 161, 0.22);
+            background: rgba(12, 18, 28, 0.5);
+            opacity: 0.55;
+            padding: 10px 14px;
+        }
+
+        .rule.valid:hover {
+            opacity: 0.85;
+        }
+
+        .rule.valid .lv-tag {
+            background: var(--success-dim);
+            color: var(--success);
+        }
+
+        .rule.valid .status-badge {
+            background: var(--success-dim);
+            color: var(--success);
+        }
+
+        .visual-box {
+            background: rgba(0, 242, 255, 0.04);
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-top: 4px;
+            text-align: center;
+            border: 1px dashed rgba(0, 242, 255, 0.35);
+            letter-spacing: 0.25em;
+            box-shadow: inset 0 0 20px rgba(0, 242, 255, 0.04);
+        }
+
+        #win-screen {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, rgba(5, 255, 161, 0.12), var(--bg) 70%);
+            backdrop-filter: blur(10px);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            padding: 24px;
+            text-align: center;
+        }
+
+        .win-card {
+            max-width: 480px;
+            width: 100%;
+            background: var(--bg-elevated);
+            border: 1px solid rgba(5, 255, 161, 0.35);
+            border-radius: 20px;
+            padding: 32px 24px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85), 0 0 40px rgba(5, 255, 161, 0.12);
+        }
+
+        .win-card h1 {
+            margin: 0 0 12px;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.8rem;
+            color: var(--success);
+        }
+
+        .win-card p {
+            color: var(--text);
+            line-height: 1.6;
+            margin: 0 0 24px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), var(--success));
+            color: #05060b;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 24px;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 800;
+            font-size: 0.9rem;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.2s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 24px rgba(0, 242, 255, 0.25);
+        }
+
+        #death-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(4, 5, 10, 0.85);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9998;
+            padding: 20px;
+        }
+
+        .death-card {
+            max-width: 400px;
+            width: 100%;
+            background: var(--bg-elevated);
+            border: 1px solid rgba(255, 42, 109, 0.45);
+            border-radius: 16px;
+            padding: 26px 22px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+        }
+
+        .death-card h3 {
+            margin: 0 0 10px;
+            color: var(--error);
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.35rem;
+        }
+
+        .death-card p {
+            margin: 0 0 20px;
+            color: var(--muted);
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
 
         @media (max-width: 768px) {
-            .header-box { margin-top: 40px; }
+            .header-box {
+                margin-top: 44px;
+                padding: 16px;
+                border-radius: 14px;
+            }
+            .metrics-row,
+            .chaos-grid {
+                grid-template-columns: 1fr;
+            }
+            textarea {
+                font-size: 1rem;
+            }
         }
     </style>
 </head>
@@ -73,42 +512,106 @@
 
     <a href="#" onclick="window.close(); return false;" class="exit-button" title="Torna all'Hub">×</a>
 
-<div id="win-screen">
-    <h1 style="color: var(--success)">SISTEMA DECRIPTATO ✅</h1>
-    <p id="win-text">Hai superato i 100 livelli.</p>
-    <button onclick="location.reload()" style="padding: 10px 20px; cursor: pointer;">RESTART</button>
-</div>
+    <div id="death-modal">
+        <div class="death-card">
+            <h3>🐔 POLLO MORTO</h3>
+            <p>Il pollo non ha ricevuto abbastanza semi o il sistema è andato in stallo. È richiesto un reboot completo.</p>
+            <button class="btn-primary" onclick="location.reload()">REBOOT SISTEMA</button>
+        </div>
+    </div>
 
-<div class="header-box" id="main-ui">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-        <h2 style="margin: 0; color: var(--accent)">CODE BREAKER</h2>
-        <span style="font-weight: bold; opacity: 0.8; font-size: 0.9rem;">Punti Hub: <span id="pts" style="color:var(--success)">0</span></span>
+    <div id="win-screen">
+        <div class="win-card">
+            <h1>SISTEMA DECRIPTATO ✅</h1>
+            <p id="win-text">Hai superato i 100 livelli.</p>
+            <button class="btn-primary" onclick="location.reload()">RESTART</button>
+        </div>
     </div>
-    <textarea id="pwd-input" spellcheck="false" placeholder="Inizia a scrivere..."></textarea>
-    <div style="display: flex; justify-content: space-between; margin-top: 10px; font-weight: bold;">
-        <span>LV <span id="lvl">1</span>/100</span>
-        <span id="sum-box">SUM: <span id="sum">0</span>/25</span>
-    </div>
-    <div id="chaos-stats" style="display:none; margin-top:10px; border-top: 1px solid #333; padding-top:10px;">
-        <span style="color:var(--chicken)">POLLO: <span id="hp">100</span>%</span> | 
-        <span style="color:var(--fire)">FIRE: <span id="fire">0</span>%</span> | 
-        <span id="sync-label">SYNC: <span id="sync-val" style="color:var(--accent)">---</span></span>
-    </div>
-</div>
 
-<div id="rules-container" style="display: flex; flex-direction: column; width: 100%; align-items: center;"></div>
+    <div class="header-box" id="main-ui">
+        <div class="top-bar">
+            <div class="brand">
+                <span class="brand-dot"></span>
+                <h2>CODE <span>BREAKER</span></h2>
+            </div>
+            <div class="hub-badge">
+                <span>Punti Hub:</span>
+                <strong id="pts">0</strong>
+            </div>
+        </div>
+
+        <div class="input-wrapper">
+            <textarea id="pwd-input" spellcheck="false" placeholder="Inizia a scrivere la password definitiva..."></textarea>
+        </div>
+
+        <div class="metrics-row">
+            <div class="metric-pill">
+                <span class="metric-label">Livello</span>
+                <span class="metric-value"><span id="lvl">1</span>/100</span>
+            </div>
+            <div class="metric-pill" id="sum-box">
+                <span class="metric-label">Somma Cifre</span>
+                <span class="metric-value"><span id="sum">0</span>/25</span>
+            </div>
+            <div class="metric-pill">
+                <span class="metric-label">Caratteri</span>
+                <span class="metric-value" id="char-count">0</span>
+            </div>
+        </div>
+
+        <div class="progress-track" title="Avanzamento verso il livello 100">
+            <div class="progress-fill" id="lvl-progress"></div>
+        </div>
+
+        <div id="chaos-stats">
+            <div class="chaos-grid">
+                <div class="chaos-card">
+                    <div class="chaos-top">
+                        <span style="color:var(--chicken)">🐔 POLLO</span>
+                        <span style="color:var(--chicken)"><span id="hp">100</span>%</span>
+                    </div>
+                    <div class="mini-bar">
+                        <div class="mini-fill" id="hp-bar" style="width: 100%; background: var(--chicken);"></div>
+                    </div>
+                </div>
+
+                <div class="chaos-card">
+                    <div class="chaos-top">
+                        <span style="color:var(--fire)">🔥 FIRE</span>
+                        <span style="color:var(--fire)"><span id="fire">0</span>%</span>
+                    </div>
+                    <div class="mini-bar">
+                        <div class="mini-fill" id="fire-bar" style="width: 0%; background: var(--fire);"></div>
+                    </div>
+                </div>
+
+                <div class="chaos-card">
+                    <div class="chaos-top">
+                        <span id="sync-label" style="color:var(--muted)">⚡ SYNC</span>
+                        <span id="sync-timer" style="color:var(--muted); font-size:0.72rem;">20s</span>
+                    </div>
+                    <div class="sync-code-box">
+                        <span id="sync-val">---</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="rules-container"></div>
 
 <script>
     const input = document.getElementById('pwd-input');
     const container = document.getElementById('rules-container');
-    
+
     let currentLevel = 1;
     let hp = 100, fire = 0, syncCode = "";
-    let lastSyncTime = Date.now(); 
+    let lastSyncTime = Date.now();
+    let isDead = false;
 
     // --- LOGICA SALVATAGGIO PUNTI ---
     let score = parseInt(localStorage.getItem('mp_score')) || 0;
-    localStorage.setItem('points_', score); 
+    localStorage.setItem('points_', score);
     document.getElementById('pts').innerText = score;
     let hasWon = false;
 
@@ -225,6 +728,8 @@
         document.getElementById('sum').innerText = s;
         document.getElementById('sum').style.color = s === 25 ? "var(--success)" : "var(--error)";
         document.getElementById('lvl').innerText = currentLevel;
+        document.getElementById('char-count').innerText = val.length;
+        document.getElementById('lvl-progress').style.width = `${Math.min(100, Math.max(1, (currentLevel / rules.length) * 100))}%`;
 
         let html = "";
         let allOk = true;
@@ -235,7 +740,13 @@
             let ok = r.v(val);
             if(!ok) allOk = false;
             html += `<div class="rule ${ok ? 'valid' : 'invalid'}">
-                        <b>LV ${i+1}</b>: ${txt}
+                        <div class="rule-header">
+                            <div class="rule-main">
+                                <span class="lv-tag">LV ${i+1}</span>
+                                <span>${txt}</span>
+                            </div>
+                            <span class="status-badge">${ok ? 'OK' : 'ATTIVA'}</span>
+                        </div>
                         ${r.box && !ok ? `<div class="visual-box" style="font-size:2rem">${r.box}</div>` : ''}
                     </div>`;
         }
@@ -246,7 +757,7 @@
             check();
         } else if(allOk && currentLevel === rules.length) {
             document.getElementById('win-screen').style.display = 'flex';
-            
+
             if (!hasWon) {
                 hasWon = true;
                 score += 50;
@@ -254,13 +765,14 @@
                 localStorage.setItem('points_Code Breaker', score);
                 document.getElementById('pts').innerText = score;
                 document.getElementById('win-text').innerHTML = "Hai superato i 100 livelli.<br><span style='color:var(--success); font-weight:bold;'>+1000 💎 salvati nell'Hub!</span>";
-                
+
                 inviaVittoriaAlHub(1000);
             }
         }
     }
 
     setInterval(() => {
+        if (isDead) return;
         const ora = Date.now();
         const tempoTrascorso = ora - lastSyncTime;
         const val = input.value;
@@ -268,15 +780,19 @@
         if(currentLevel >= 80) {
             document.getElementById('chaos-stats').style.display = 'block';
             const syncLabel = document.getElementById('sync-val');
+            const syncTimer = document.getElementById('sync-timer');
 
             if (!syncCode) {
                 syncCode = Math.random().toString(36).substring(2,5).toUpperCase();
                 syncLabel.innerText = syncCode;
             }
 
+            const secondiRimasti = Math.max(0, Math.ceil((20000 - tempoTrascorso) / 1000));
+            syncTimer.innerText = `${secondiRimasti}s`;
+
             if (tempoTrascorso >= 17000) {
                 syncLabel.style.color = "var(--error)";
-                syncLabel.style.opacity = (Math.floor(ora/200) % 2) ? "1" : "0.3"; 
+                syncLabel.style.opacity = (Math.floor(ora/200) % 2) ? "1" : "0.3";
             } else {
                 syncLabel.style.color = "var(--accent)";
                 syncLabel.style.opacity = "1";
@@ -294,13 +810,21 @@
             if(val.length > 50) fire = Math.min(100, fire + 0.4);
             if(val.includes("💧💧💧")) fire = Math.max(0, fire - 2);
 
-            document.getElementById('hp').innerText = Math.floor(hp);
-            document.getElementById('fire').innerText = Math.floor(fire);
+            const hpInt = Math.floor(hp);
+            const fireInt = Math.floor(fire);
+            document.getElementById('hp').innerText = hpInt;
+            document.getElementById('fire').innerText = fireInt;
+            document.getElementById('hp-bar').style.width = `${hpInt}%`;
+            document.getElementById('fire-bar').style.width = `${fireInt}%`;
 
             if(fire > 40) document.body.classList.add('shake');
             else document.body.classList.remove('shake');
 
-            if(hp <= 0) { alert("POLLO MORTO. REBOOT RICHIESTO."); location.reload(); }
+            if(hp <= 0) {
+                isDead = true;
+                document.body.classList.remove('shake');
+                document.getElementById('death-modal').style.display = 'flex';
+            }
         }
         check();
     }, 500);
