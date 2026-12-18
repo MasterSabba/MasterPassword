@@ -541,7 +541,7 @@
         </div>
 
         <div class="input-wrapper">
-            <textarea id="pwd-input" spellcheck="false" placeholder="Inizia a scrivere la password definitiva..."></textarea>
+            <textarea id="pwd-input" spellcheck="false" placeholder="Inizia a scrivere la password definitiva (incolla disattivata)..."></textarea>
         </div>
 
         <div class="metrics-row">
@@ -604,6 +604,8 @@
     const input = document.getElementById('pwd-input');
     const container = document.getElementById('rules-container');
 
+    const REWARD_POINTS = 5000;
+
     let currentLevel = 1;
     let hp = 100, fire = 0, syncCode = "";
     let lastSyncTime = Date.now();
@@ -615,9 +617,123 @@
     document.getElementById('pts').innerText = score;
     let hasWon = false;
 
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+    // --- SEED / RICHIESTE DINAMICHE PER PARTITA ---
+    const runConfig = {
+        targetSum: randInt(22, 34),
+        specialChar: pick(['@', '#', '!']),
+        month: pick(['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre']),
+        roman: pick(['I', 'V', 'X', 'L', 'C', 'D', 'M']),
+        planet: pick(['Mercurio', 'Venere', 'Terra', 'Marte', 'Giove', 'Saturno', 'Urano', 'Nettuno']),
+        colorEn: pick(['red', 'blue', 'green', 'yellow', 'black', 'white', 'purple']),
+        element: pick(['Fe', 'Au', 'Ag', 'He', 'Ne', 'Na', 'Mg', 'Ca', 'Cu']),
+        endMark: pick(['?', '!', '.']),
+        secretWord1: pick(['SFIDA', 'VALICO', 'NEXUS', 'CIPHER', 'OMEGA']),
+        weekday: pick(['Lunedi', 'Martedi', 'Mercoledi', 'Giovedi', 'Venerdi', 'Sabato', 'Domenica']),
+        seq: pick(['123', '234', '345', '456', '567', '678', '789']),
+        metal: pick(['oro', 'argento', 'platino']),
+        capital: pick(['Roma', 'Parigi', 'Berlino', 'Madrid', 'Londra', 'Vienna', 'Lisbona']),
+        mathA: randInt(12, 24),
+        mathB: randInt(2, 5),
+        mathC: randInt(4, 15),
+        hero: pick(['Spiderman', 'Ironman', 'Thor', 'Hulk', 'BlackWidow']),
+        carBrand: pick(['Ferrari', 'Fiat', 'Lancia', 'Alfa']),
+        reverseTarget: pick(['PASSWORD', 'SYSTEM', 'ACCESS', 'MATRIX']),
+        lang: pick(['Python', 'Java', 'HTML', 'CSS', 'JavaScript', 'Ruby']),
+        deity: pick(['Zeus', 'Era', 'Ares', 'Atena', 'Apollo', 'Afrodite']),
+        season: pick(['Primavera', 'Estate', 'Autunno', 'Inverno']),
+        unit: pick(['kg', 'cm', 'km', 'volt', 'watt']),
+        scientist: pick(['Einstein', 'Newton', 'Tesla', 'Curie', 'Galilei']),
+        wonder: pick(['Colosseo', 'Petra', 'Taj Mahal', 'Machu Picchu']),
+        continent: pick(['Europa', 'Asia', 'Africa', 'America', 'Oceania']),
+        social: pick(['TikTok', 'Instagram', 'Facebook', 'Reddit']),
+        currency: pick(['$', '€', '£', '¥']),
+        note: pick(['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si']),
+        pasta: pick(['Penne', 'Spaghetti', 'Fusilli', 'Rigatoni']),
+        ocean: pick(['Pacifico', 'Atlantico', 'Indiano', 'Artico']),
+        emperor: pick(['Cesare', 'Augusto', 'Nerone', 'Traiano']),
+        volcano: pick(['Vesuvio', 'Etna', 'Stromboli']),
+        secretWord2: pick(['BINGO', 'DELTA', 'PULSE', 'NOVA']),
+        transport: pick(['Treno', 'Aereo', 'Nave', 'Auto']),
+        flower: pick(['Rosa', 'Tulipano', 'Margherita']),
+        soda: pick(['Coca', 'Pepsi', 'Fanta', 'Sprite']),
+        genre: pick(['Horror', 'Action', 'Comedy', 'Drama']),
+        reptile: pick(['Serpente', 'Coccodrillo', 'Lucertola']),
+        natElement: pick(['Fuoco', 'Acqua', 'Terra', 'Aria']),
+        explorer: pick(['Colombo', 'Polo', 'Magellano']),
+        organ: pick(['Cuore', 'Cervello', 'Polmoni', 'Fegato']),
+        constellation: pick(['Orione', 'Orsa', 'Cassiopea']),
+        dinosaur: pick(['Trex', 'Triceratopo', 'Velociraptor']),
+        nobel: pick(['Rubbia', 'Montalcini', 'Fermi', 'Pirandello']),
+        secretWord3: pick(['ULTRA', 'APEX', 'HYPER', 'CORE']),
+        marine: pick(['Balena', 'Delfino', 'Orca']),
+        mineral: pick(['Quarzo', 'Diamante', 'Rubino']),
+        litGenre: pick(['Fantasy', 'Giallo', 'Romanzo']),
+        windInst: pick(['Flauto', 'Tromba', 'Sassofono']),
+        cityJp: pick(['Tokyo', 'Kyoto', 'Osaka']),
+        architect: pick(['Piano', 'Gaudi', 'Michelangelo']),
+        wordLen: randInt(8, 12),
+        moon: pick(['Luna', 'Europa', 'Titano']),
+        alkali: pick(['Litio', 'Sodio', 'Potassio']),
+        markup: pick(['HTML', 'XML', 'Markdown']),
+        olympicCity: pick(['Parigi', 'Pechino', 'Sydney', 'Atene']),
+        browser: pick(['Chrome', 'Safari', 'Firefox', 'Edge']),
+        bone: pick(['Femore', 'Tibia', 'Omero']),
+        artist: pick(['Da Vinci', 'Raffaello', 'Donatello']),
+        prefix: pick(['02', '06', '011', '081', '051']),
+        zodiac: pick(['Leone', 'Vergine', 'Toro', 'Pesci']),
+        secretWord4: pick(['FINE', 'LOCK', 'EXIT', 'DONE']),
+        seedCount: randInt(3, 5),
+        waterCount: randInt(3, 5),
+        antivirus: pick(['SCAN-COMPLETE', 'SYS-VERIFIED', 'SHIELD-OK']),
+        finalMinLenOffset: randInt(10, 22)
+    };
+
+    const mathExpected = (runConfig.mathA * runConfig.mathB) - runConfig.mathC;
+    const reverseExpected = runConfig.reverseTarget.split('').reverse().join('');
+    const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+    const sumBox = document.getElementById('sum-box');
+    if (sumBox) {
+        sumBox.innerHTML = `<span class="metric-label">Somma Cifre</span><span class="metric-value"><span id="sum">0</span>/${runConfig.targetSum}</span>`;
+    }
+
+    // --- BLOCCO INCOLLA / DROP ---
+    let pasteNoticeTimer = null;
+    function showPasteWarning() {
+        const prevPlaceholder = input.placeholder;
+        input.placeholder = "⚠️ Incolla bloccata: digita manualmente la password.";
+        input.style.borderColor = "var(--error)";
+        clearTimeout(pasteNoticeTimer);
+        pasteNoticeTimer = setTimeout(() => {
+            input.placeholder = prevPlaceholder;
+            input.style.borderColor = "";
+        }, 1800);
+    }
+
+    input.addEventListener('paste', (e) => {
+        e.preventDefault();
+        showPasteWarning();
+    });
+
+    input.addEventListener('drop', (e) => {
+        e.preventDefault();
+        showPasteWarning();
+    });
+
+    input.addEventListener('keydown', (e) => {
+        const isCmdOrCtrl = e.ctrlKey || e.metaKey;
+        if (isCmdOrCtrl && e.key.toLowerCase() === 'v') {
+            e.preventDefault();
+            showPasteWarning();
+        }
+    });
+
     const getSum = (s) => (s.match(/\d/g) || []).reduce((a, b) => a + Number(b), 0);
 
-    function inviaVittoriaAlHub(puntiBonus = 1000) {
+    function inviaVittoriaAlHub(puntiBonus = REWARD_POINTS) {
         const target = window.opener || (window.parent !== window ? window.parent : null);
         if (target) {
             target.postMessage({
@@ -631,102 +747,106 @@
         { t: "Minimo 6 caratteri.", v: p => p.length >= 6 },
         { t: "Includi un numero.", v: p => /\d/.test(p) },
         { t: "Includi una Maiuscola.", v: p => /[A-Z]/.test(p) },
-        { t: "Includi un carattere speciale (@, #, !).", v: p => /[@#!]/.test(p) },
-        { t: "Somma delle cifre = 25.", v: p => getSum(p) === 25 },
-        { t: "Includi un mese (es. Marzo).", v: p => /gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre/i.test(p) },
-        { t: "Includi un numero romano (I, V, X...).", v: p => /[IVXLCDM]/.test(p) },
-        { t: "Includi un pianeta del sistema solare.", v: p => /mercurio|venere|terra|marte|giove|saturno|urano|nettuno/i.test(p) },
-        { t: "Includi un colore in inglese.", v: p => /red|blue|green|yellow|black|white|purple/i.test(p) },
-        { t: "Includi un elemento chimico (Fe, Au, O).", v: p => /He|Li|Be|B|C|N|O|F|Ne|Na|Mg|Al|Si|P|S|Cl|Ar|K|Ca|Fe|Au|Ag/i.test(p) },
-        { t: "Finisci con un punto interrogativo (?).", v: p => p.endsWith('?') },
+        { t: `Includi il carattere speciale '${runConfig.specialChar}'.`, v: p => p.includes(runConfig.specialChar) },
+        { t: `Somma delle cifre = ${runConfig.targetSum}.`, v: p => getSum(p) === runConfig.targetSum },
+        { t: `Includi il mese '${runConfig.month}'.`, v: p => new RegExp(escapeRegex(runConfig.month), 'i').test(p) },
+        { t: `Includi il numero romano '${runConfig.roman}'.`, v: p => p.includes(runConfig.roman) },
+        { t: `Includi il pianeta '${runConfig.planet}'.`, v: p => new RegExp(`\\b${escapeRegex(runConfig.planet)}\\b`, 'i').test(p) },
+        { t: `Includi il colore inglese '${runConfig.colorEn}'.`, v: p => new RegExp(`\\b${escapeRegex(runConfig.colorEn)}\\b`, 'i').test(p) },
+        { t: `Includi l'elemento chimico '${runConfig.element}'.`, v: p => new RegExp(`\\b${escapeRegex(runConfig.element)}\\b`).test(p) },
+        { t: `Finisci con '${runConfig.endMark}'.`, v: p => p.endsWith(runConfig.endMark) },
         { t: "Includi un palindromo di 3 lettere (es. 'ara').", v: p => (p.match(/[a-zA-Z]{3,}/g) || []).some(w => w.toLowerCase() === w.toLowerCase().split('').reverse().join('')) },
-        { t: "Includi la parola 'SFIDA'.", v: p => p.includes("SFIDA") },
-        { t: "Includi un giorno della settimana.", v: p => /lunedi|martedi|mercoledi|giovedi|venerdi|sabato|domenica/i.test(p) },
+        { t: `Includi la parola '${runConfig.secretWord1}'.`, v: p => p.includes(runConfig.secretWord1) },
+        { t: `Includi il giorno '${runConfig.weekday}'.`, v: p => new RegExp(escapeRegex(runConfig.weekday), 'i').test(p) },
         { t: "Stesso numero di cifre Pari e Dispari.", v: p => {
             let d = p.match(/\d/g) || [];
-            return d.length > 0 && d.filter(n => n%2==0).length === d.filter(n => n%2!=0).length;
+            return d.length > 0 && d.filter(n => n % 2 === 0).length === d.filter(n => n % 2 !== 0).length;
         }},
         { t: "Includi mastersabba.github.io", v: p => p.includes("mastersabba.github.io") },
-        { t: "Includi una sequenza numerica (123, 456...).", v: p => /012|123|234|345|456|567|678|789/.test(p) },
-        { t: "Includi un metallo prezioso.", v: p => /oro|argento|platino/i.test(p) },
-        { t: "Includi una capitale europea.", v: p => /roma|parigi|berlino|madrid|londra|vienna|lisbona/i.test(p) },
+        { t: `Includi la sequenza '${runConfig.seq}'.`, v: p => p.includes(runConfig.seq) },
+        { t: `Includi il metallo '${runConfig.metal}'.`, v: p => new RegExp(escapeRegex(runConfig.metal), 'i').test(p) },
+        { t: `Includi la capitale '${runConfig.capital}'.`, v: p => new RegExp(`\\b${escapeRegex(runConfig.capital)}\\b`, 'i').test(p) },
         { t: "VISIVO: Categoria oggetti.", v: p => /monument|edifici/i.test(p), box: "🗼🗽🏯" },
-        { t: "MATEMATICA: Risolvi: (15 * 2) - 10", v: p => p.includes("20") },
-        { t: "Includi un supereroe Marvel.", v: p => /spiderman|ironman|thor|hulk|blackwidow/i.test(p) },
-        { t: "Includi una marca di auto italiana.", v: p => /ferrari|fiat|lancia|alfa/i.test(p) },
-        { t: "LOGICA: Scrivi 'PASSWORD' al contrario.", v: p => p.includes("DROWSSAP") },
+        { t: `MATEMATICA: Risolvi (${runConfig.mathA} * ${runConfig.mathB}) - ${runConfig.mathC}`, v: p => p.includes(String(mathExpected)) },
+        { t: `Includi il supereroe '${runConfig.hero}'.`, v: p => new RegExp(escapeRegex(runConfig.hero), 'i').test(p) },
+        { t: `Includi il marchio auto '${runConfig.carBrand}'.`, v: p => new RegExp(escapeRegex(runConfig.carBrand), 'i').test(p) },
+        { t: `LOGICA: Scrivi '${runConfig.reverseTarget}' al contrario.`, v: p => p.includes(reverseExpected) },
         { t: "VISIVO: Qual è il tema?", v: p => /musica|strument/i.test(p), box: "🎸🎹🥁" },
-        { t: "Includi un linguaggio di programmazione.", v: p => /python|java|html|css|javascript|ruby/i.test(p) },
-        { t: "Includi una divinità greca.", v: p => /zeus|era|ares|atena|apollo|afrodite/i.test(p) },
-        { t: "Includi una stagione.", v: p => /primavera|estate|autunno|inverno/i.test(p) },
-        { t: "Includi un'unità di misura (kg, cm, volt).", v: p => /kg|cm|km|volt|watt/i.test(p) },
+        { t: `Includi il linguaggio '${runConfig.lang}'.`, v: p => new RegExp(`\\b${escapeRegex(runConfig.lang)}\\b`, 'i').test(p) },
+        { t: `Includi la divinità '${runConfig.deity}'.`, v: p => new RegExp(`\\b${escapeRegex(runConfig.deity)}\\b`, 'i').test(p) },
+        { t: `Includi la stagione '${runConfig.season}'.`, v: p => new RegExp(escapeRegex(runConfig.season), 'i').test(p) },
+        { t: `Includi l'unità '${runConfig.unit}'.`, v: p => new RegExp(`\\b${escapeRegex(runConfig.unit)}\\b`, 'i').test(p) },
         { t: "VISIVO: Categoria?", v: p => /spazio|astron/i.test(p), box: "🪐🚀☀️" },
-        { t: "Includi un famoso scienziato.", v: p => /einstein|newton|tesla|curie|galilei/i.test(p) },
-        { t: "Includi una delle 7 meraviglie del mondo.", v: p => /colosseo|petra|taj mahal|machu picchu/i.test(p) },
-        { t: "Includi un continente.", v: p => /europa|asia|africa|america|oceania|antartide/i.test(p) },
-        { t: "Includi un social network.", v: p => /tiktok|instagram|facebook|reddit/i.test(p) },
+        { t: `Includi lo scienziato '${runConfig.scientist}'.`, v: p => new RegExp(escapeRegex(runConfig.scientist), 'i').test(p) },
+        { t: `Includi la meraviglia '${runConfig.wonder}'.`, v: p => new RegExp(escapeRegex(runConfig.wonder), 'i').test(p) },
+        { t: `Includi il continente '${runConfig.continent}'.`, v: p => new RegExp(escapeRegex(runConfig.continent), 'i').test(p) },
+        { t: `Includi il social '${runConfig.social}'.`, v: p => new RegExp(escapeRegex(runConfig.social), 'i').test(p) },
         { t: "VISIVO: Digita la categoria.", v: p => /frutta|cibo/i.test(p), box: "🍎🍌🍇" },
-        { t: "Includi una valuta ($, €, £, ¥).", v: p => /[$€£¥]/.test(p) },
-        { t: "Includi una nota musicale (Do, Re, Mi...).", v: p => /do|re|mi|fa|sol|la|si/i.test(p) },
-        { t: "Includi un tipo di pasta.", v: p => /penne|spaghetti|fusilli|rigatoni/i.test(p) },
-        { t: "Includi un oceano.", v: p => /pacifico|atlantico|indiano|artico/i.test(p) },
+        { t: `Includi la valuta '${runConfig.currency}'.`, v: p => p.includes(runConfig.currency) },
+        { t: `Includi la nota '${runConfig.note}'.`, v: p => new RegExp(`\\b${escapeRegex(runConfig.note)}\\b`, 'i').test(p) },
+        { t: `Includi il formato di pasta '${runConfig.pasta}'.`, v: p => new RegExp(escapeRegex(runConfig.pasta), 'i').test(p) },
+        { t: `Includi l'oceano '${runConfig.ocean}'.`, v: p => new RegExp(escapeRegex(runConfig.ocean), 'i').test(p) },
         { t: "VISIVO: Cosa sono?", v: p => /animal|natur/i.test(p), box: "🦁🐯🐘" },
-        { t: "Includi un imperatore romano.", v: p => /cesare|augusto|nerone|traiano/i.test(p) },
-        { t: "Includi un vulcano italiano.", v: p => /vesuvio|etna|stromboli/i.test(p) },
-        { t: "Includi la parola 'BINGO'.", v: p => p.includes("BINGO") },
-        { t: "Includi un mezzo di trasporto.", v: p => /treno|aereo|nave|auto/i.test(p) },
+        { t: `Includi l'imperatore '${runConfig.emperor}'.`, v: p => new RegExp(escapeRegex(runConfig.emperor), 'i').test(p) },
+        { t: `Includi il vulcano '${runConfig.volcano}'.`, v: p => new RegExp(escapeRegex(runConfig.volcano), 'i').test(p) },
+        { t: `Includi la parola '${runConfig.secretWord2}'.`, v: p => p.includes(runConfig.secretWord2) },
+        { t: `Includi il mezzo '${runConfig.transport}'.`, v: p => new RegExp(escapeRegex(runConfig.transport), 'i').test(p) },
         { t: "VISIVO: Tema comune.", v: p => /sport|gioch/i.test(p), box: "⚽🎾🏀" },
-        { t: "Includi un fiore.", v: p => /rosa|tulipano|margherita/i.test(p) },
-        { t: "Includi una bevanda gassata.", v: p => /coca|pepsi|fanta|sprite/i.test(p) },
-        { t: "Includi un genere cinematografico.", v: p => /horror|action|comedy|drama/i.test(p) },
-        { t: "Includi un rettile.", v: p => /serpente|coccodrillo|lucertola/i.test(p) },
+        { t: `Includi il fiore '${runConfig.flower}'.`, v: p => new RegExp(escapeRegex(runConfig.flower), 'i').test(p) },
+        { t: `Includi la bevanda '${runConfig.soda}'.`, v: p => new RegExp(escapeRegex(runConfig.soda), 'i').test(p) },
+        { t: `Includi il genere '${runConfig.genre}'.`, v: p => new RegExp(escapeRegex(runConfig.genre), 'i').test(p) },
+        { t: `Includi il rettile '${runConfig.reptile}'.`, v: p => new RegExp(escapeRegex(runConfig.reptile), 'i').test(p) },
         { t: "VISIVO: Cosa rappresentano?", v: p => /tempo|orolog/i.test(p), box: "⏰⏳📅" },
-        { t: "Includi un elemento naturale (Fuoco, Acqua...).", v: p => /fuoco|acqua|terra|aria/i.test(p) },
-        { t: "Includi un famoso esploratore.", v: p => /colombo|polo|magellano/i.test(p) },
-        { t: "Includi un organo umano.", v: p => /cuore|cervello|polmoni|fegato/i.test(p) },
-        { t: "Includi una costellazione.", v: p => /orione|orsa|cassiopea/i.test(p) },
+        { t: `Includi l'elemento naturale '${runConfig.natElement}'.`, v: p => new RegExp(escapeRegex(runConfig.natElement), 'i').test(p) },
+        { t: `Includi l'esploratore '${runConfig.explorer}'.`, v: p => new RegExp(escapeRegex(runConfig.explorer), 'i').test(p) },
+        { t: `Includi l'organo '${runConfig.organ}'.`, v: p => new RegExp(escapeRegex(runConfig.organ), 'i').test(p) },
+        { t: `Includi la costellazione '${runConfig.constellation}'.`, v: p => new RegExp(escapeRegex(runConfig.constellation), 'i').test(p) },
         { t: "VISIVO: Tema visivo.", v: p => /meteo|temp/i.test(p), box: "☀️⛈️❄️" },
-        { t: "Includi un dinosauro.", v: p => /trex|triceratopo|velociraptor/i.test(p) },
-        { t: "Includi un premio Nobel italiano.", v: p => /rubbia|montalcini|fo|pirandello|fermi/i.test(p) },
-        { t: "Includi la parola 'ULTRA'.", v: p => p.includes("ULTRA") },
-        { t: "Includi un mammifero marino.", v: p => /balena|delfino|orca/i.test(p) },
+        { t: `Includi il dinosauro '${runConfig.dinosaur}'.`, v: p => new RegExp(escapeRegex(runConfig.dinosaur), 'i').test(p) },
+        { t: `Includi un premio Nobel '${runConfig.nobel}'.`, v: p => new RegExp(escapeRegex(runConfig.nobel), 'i').test(p) },
+        { t: `Includi la parola '${runConfig.secretWord3}'.`, v: p => p.includes(runConfig.secretWord3) },
+        { t: `Includi il mammifero marino '${runConfig.marine}'.`, v: p => new RegExp(escapeRegex(runConfig.marine), 'i').test(p) },
         { t: "VISIVO: Categoria?", v: p => /scuol|studi/i.test(p), box: "📚✏️🎒" },
-        { t: "Includi un minerale.", v: p => /quarzo|diamante|rubino/i.test(p) },
-        { t: "Includi un genere letterario.", v: p => /fantasy|giallo|romanzo/i.test(p) },
-        { t: "Includi uno strumento a fiato.", v: p => /flauto|tromba|sassofono/i.test(p) },
-        { t: "Includi la capitale del Giappone.", v: p => /tokyo/i.test(p) },
+        { t: `Includi il minerale '${runConfig.mineral}'.`, v: p => new RegExp(escapeRegex(runConfig.mineral), 'i').test(p) },
+        { t: `Includi il genere letterario '${runConfig.litGenre}'.`, v: p => new RegExp(escapeRegex(runConfig.litGenre), 'i').test(p) },
+        { t: `Includi lo strumento a fiato '${runConfig.windInst}'.`, v: p => new RegExp(escapeRegex(runConfig.windInst), 'i').test(p) },
+        { t: `Includi la città giapponese '${runConfig.cityJp}'.`, v: p => new RegExp(escapeRegex(runConfig.cityJp), 'i').test(p) },
         { t: "VISIVO: Cosa indicano?", v: p => /emozion|sentiment/i.test(p), box: "😂😍😡" },
-        { t: "Includi un architetto famoso.", v: p => /piano|gaudi|michelangelo/i.test(p) },
-        { t: "Includi una parola di 10 lettere esatte.", v: p => (p.match(/[a-z]{10}/i) || []).length > 0 },
-        { t: "Includi un satellite naturale.", v: p => /luna|europa|titano/i.test(p) },
-        { t: "Includi un metallo alcalino.", v: p => /litio|sodio|potassio/i.test(p) },
+        { t: `Includi l'architetto '${runConfig.architect}'.`, v: p => new RegExp(escapeRegex(runConfig.architect), 'i').test(p) },
+        { t: `Includi una parola di ${runConfig.wordLen} lettere esatte.`, v: p => new RegExp(`(?<![a-zA-Z])[a-zA-Z]{${runConfig.wordLen}}(?![a-zA-Z])`).test(p) },
+        { t: `Includi il satellite '${runConfig.moon}'.`, v: p => new RegExp(escapeRegex(runConfig.moon), 'i').test(p) },
+        { t: `Includi il metallo alcalino '${runConfig.alkali}'.`, v: p => new RegExp(escapeRegex(runConfig.alkali), 'i').test(p) },
         { t: "VISIVO: Categoria?", v: p => /sold|denar/i.test(p), box: "💰💵💎" },
-        { t: "Includi un linguaggio markup.", v: p => /html|xml|markdown/i.test(p) },
-        { t: "Includi una città delle Olimpiadi.", v: p => /parigi|pechino|sidney|atene/i.test(p) },
-        { t: "Includi un navigatore web.", v: p => /chrome|safari|firefox|edge/i.test(p) },
-        { t: "Includi un osso umano.", v: p => /femore|tibia|omero/i.test(p) },
+        { t: `Includi il linguaggio markup '${runConfig.markup}'.`, v: p => new RegExp(`\\b${escapeRegex(runConfig.markup)}\\b`, 'i').test(p) },
+        { t: `Includi la città olimpica '${runConfig.olympicCity}'.`, v: p => new RegExp(escapeRegex(runConfig.olympicCity), 'i').test(p) },
+        { t: `Includi il browser '${runConfig.browser}'.`, v: p => new RegExp(escapeRegex(runConfig.browser), 'i').test(p) },
+        { t: `Includi l'osso '${runConfig.bone}'.`, v: p => new RegExp(escapeRegex(runConfig.bone), 'i').test(p) },
         { t: "VISIVO: Tema?", v: p => /viaggi|vacanz/i.test(p), box: "🧳✈️🏝️" },
-        { t: "Includi un artist del Rinascimento.", v: p => /da vinci|raffaello|donatello/i.test(p) },
-        { t: "Includi un prefisso telefonico (02, 06...).", v: p => /02|06|011|081|051/.test(p) },
-        { t: "Includi un simbolo zodiacale.", v: p => /leone|vergine|toro|pesci/i.test(p) },
-        { t: "Includi la parola 'FINE'.", v: p => p.includes("FINE") },
+        { t: `Includi l'artista '${runConfig.artist}'.`, v: p => new RegExp(escapeRegex(runConfig.artist), 'i').test(p) },
+        { t: `Includi il prefisso '${runConfig.prefix}'.`, v: p => p.includes(runConfig.prefix) },
+        { t: `Includi il segno zodiacale '${runConfig.zodiac}'.`, v: p => new RegExp(escapeRegex(runConfig.zodiac), 'i').test(p) },
+        { t: `Includi la parola '${runConfig.secretWord4}'.`, v: p => p.includes(runConfig.secretWord4) },
         { t: "POLLO: Inserisci 🐔.", v: p => p.includes("🐔") },
-        { t: "CIBO: Il pollo ha fame (3 semi: *).", v: p => (p.match(/\*/g)||[]).length >= 3 },
-        { t: "ACQUA: Raffredda con 💧💧💧.", v: p => (p.match(/💧/g)||[]).length >= 3 },
+        { t: `CIBO: Il pollo ha fame (${runConfig.seedCount} semi: *).`, v: p => (p.match(/\*/g) || []).length >= runConfig.seedCount },
+        { t: `ACQUA: Raffredda con ${'💧'.repeat(runConfig.waterCount)}.`, v: p => (p.match(/💧/g) || []).length >= runConfig.waterCount },
         { t: () => `SYNC: Digita il codice: ${syncCode}`, v: p => p.includes(syncCode) },
-        { t: "ANTIVIRUS: Includi 'SCAN-COMPLETE'.", v: p => p.includes("SCAN-COMPLETE") }
+        { t: `ANTIVIRUS: Includi '${runConfig.antivirus}'.`, v: p => p.includes(runConfig.antivirus) }
     ];
 
-    for(let i = rules.length; i < 99; i++) {
-        rules.push({ t: `Raggiungi ${i + 15} caratteri totali.`, v: p => p.length >= i + 15 });
+    for (let i = rules.length; i < 99; i++) {
+        const minLen = i + runConfig.finalMinLenOffset;
+        rules.push({ t: `Raggiungi ${minLen} caratteri totali.`, v: p => p.length >= minLen });
     }
     rules.push({ t: "ULTIMA REGOLA: La password è definitiva.", v: p => true });
 
     function check() {
         const val = input.value;
         const s = getSum(val);
-        document.getElementById('sum').innerText = s;
-        document.getElementById('sum').style.color = s === 25 ? "var(--success)" : "var(--error)";
+        const sumEl = document.getElementById('sum');
+        if (sumEl) {
+            sumEl.innerText = s;
+            sumEl.style.color = s === runConfig.targetSum ? "var(--success)" : "var(--error)";
+        }
         document.getElementById('lvl').innerText = currentLevel;
         document.getElementById('char-count').innerText = val.length;
         document.getElementById('lvl-progress').style.width = `${Math.min(100, Math.max(1, (currentLevel / rules.length) * 100))}%`;
@@ -735,14 +855,14 @@
         let allOk = true;
 
         for (let i = 0; i < currentLevel; i++) {
-            let r = rules[i];
-            let txt = typeof r.t === 'function' ? r.t() : r.t;
-            let ok = r.v(val);
-            if(!ok) allOk = false;
+            const r = rules[i];
+            const txt = typeof r.t === 'function' ? r.t() : r.t;
+            const ok = r.v(val);
+            if (!ok) allOk = false;
             html += `<div class="rule ${ok ? 'valid' : 'invalid'}">
                         <div class="rule-header">
                             <div class="rule-main">
-                                <span class="lv-tag">LV ${i+1}</span>
+                                <span class="lv-tag">LV ${i + 1}</span>
                                 <span>${txt}</span>
                             </div>
                             <span class="status-badge">${ok ? 'OK' : 'ATTIVA'}</span>
@@ -752,21 +872,22 @@
         }
 
         container.innerHTML = html;
-        if(allOk && currentLevel < rules.length) {
+        if (allOk && currentLevel < rules.length) {
             currentLevel++;
             check();
-        } else if(allOk && currentLevel === rules.length) {
+        } else if (allOk && currentLevel === rules.length) {
             document.getElementById('win-screen').style.display = 'flex';
 
             if (!hasWon) {
                 hasWon = true;
-                score += 50;
+                score += REWARD_POINTS;
                 localStorage.setItem('mp_score', score);
                 localStorage.setItem('points_Code Breaker', score);
                 document.getElementById('pts').innerText = score;
-                document.getElementById('win-text').innerHTML = "Hai superato i 100 livelli.<br><span style='color:var(--success); font-weight:bold;'>+1000 💎 salvati nell'Hub!</span>";
+                document.getElementById('win-text').innerHTML =
+                    `Hai superato i 100 livelli.<br><span style='color:var(--success); font-weight:bold;'>+${REWARD_POINTS} 💎 salvati nell'Hub!</span>`;
 
-                inviaVittoriaAlHub(1000);
+                inviaVittoriaAlHub(REWARD_POINTS);
             }
         }
     }
@@ -777,13 +898,13 @@
         const tempoTrascorso = ora - lastSyncTime;
         const val = input.value;
 
-        if(currentLevel >= 80) {
+        if (currentLevel >= 80) {
             document.getElementById('chaos-stats').style.display = 'block';
             const syncLabel = document.getElementById('sync-val');
             const syncTimer = document.getElementById('sync-timer');
 
             if (!syncCode) {
-                syncCode = Math.random().toString(36).substring(2,5).toUpperCase();
+                syncCode = Math.random().toString(36).substring(2, 5).toUpperCase();
                 syncLabel.innerText = syncCode;
             }
 
@@ -792,23 +913,25 @@
 
             if (tempoTrascorso >= 17000) {
                 syncLabel.style.color = "var(--error)";
-                syncLabel.style.opacity = (Math.floor(ora/200) % 2) ? "1" : "0.3";
+                syncLabel.style.opacity = (Math.floor(ora / 200) % 2) ? "1" : "0.3";
             } else {
                 syncLabel.style.color = "var(--accent)";
                 syncLabel.style.opacity = "1";
             }
 
             if (tempoTrascorso >= 20000) {
-                syncCode = Math.random().toString(36).substring(2,5).toUpperCase();
+                syncCode = Math.random().toString(36).substring(2, 5).toUpperCase();
                 syncLabel.innerText = syncCode;
                 lastSyncTime = ora;
             }
 
-            if(!val.includes("🐔") || (val.match(/\*/g)||[]).length < 3) hp = Math.max(0, hp - 0.8);
-            else if(hp < 100) hp = Math.min(100, hp + 0.4);
+            const seedMatches = (val.match(/\*/g) || []).length;
+            if (!val.includes("🐔") || seedMatches < runConfig.seedCount) hp = Math.max(0, hp - 0.8);
+            else if (hp < 100) hp = Math.min(100, hp + 0.4);
 
-            if(val.length > 50) fire = Math.min(100, fire + 0.4);
-            if(val.includes("💧💧💧")) fire = Math.max(0, fire - 2);
+            const waterMatches = (val.match(/💧/g) || []).length;
+            if (val.length > 50) fire = Math.min(100, fire + 0.4);
+            if (waterMatches >= runConfig.waterCount) fire = Math.max(0, fire - 2);
 
             const hpInt = Math.floor(hp);
             const fireInt = Math.floor(fire);
@@ -817,10 +940,10 @@
             document.getElementById('hp-bar').style.width = `${hpInt}%`;
             document.getElementById('fire-bar').style.width = `${fireInt}%`;
 
-            if(fire > 40) document.body.classList.add('shake');
+            if (fire > 40) document.body.classList.add('shake');
             else document.body.classList.remove('shake');
 
-            if(hp <= 0) {
+            if (hp <= 0) {
                 isDead = true;
                 document.body.classList.remove('shake');
                 document.getElementById('death-modal').style.display = 'flex';
